@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    image: bug-localiser
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+
+  dashboard:
+    image: bug-localiser
+    depends_on:
+      - api
+    command: streamlit run ui/app.py --server.address 0.0.0.0 --server.headless true --browser.gatherUsageStats false
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ./data:/app/data
