@@ -6,10 +6,10 @@ build-backend = "setuptools.build_meta"
 name = "buglocaliser"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["datasets", "streamlit", "sentence-transformers", "lightgbm", "scikit-learn"]
+dependencies = ["datasets", "streamlit", "sentence-transformers", "lightgbm", "scikit-learn", "fastapi", "uvicorn"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "httpx"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
