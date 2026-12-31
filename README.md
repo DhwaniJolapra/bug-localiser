@@ -32,6 +32,9 @@ The ranker did not beat BM25. The 95% interval for its change in top 5 is
 
 ## Limitations
 
+- Scores were measured before a parser fix (decorators are now read, and `django/test`
+  style packages are no longer skipped), so current results may differ slightly.
+
 - Test scores are far lower than validation: the small validation set was optimistic.
 - The ranker was trained on only 98 bugs.
 - 26 of 300 test bugs had no function-level answer and were not scored.
@@ -45,6 +48,8 @@ The ranker did not beat BM25. The 95% interval for its change in top 5 is
     pip install -e ".[dev]"
     pytest
     streamlit run ui/app.py
+
+To rebuild the data or rerun experiments: `pip install -e ".[experiments]"`
 
 The dashboard needs the labelled data, built with `scripts/build_records.py`
 and then `scripts/label_all.py`. On macOS, LightGBM also needs `brew install libomp`.

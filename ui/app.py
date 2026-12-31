@@ -1,5 +1,6 @@
 """Dashboard: find a bug, and compare the methods tried so far."""
 import json
+import re
 from pathlib import Path
 
 import lightgbm as lgb
@@ -29,7 +30,8 @@ def show(column, title, items, report, keys, texts, correct):
     for rank, (i, note) in enumerate(items, 1):
         path, line = keys[i]
         code = texts[i].removeprefix(f"{path} ")
-        name = code.split("(")[0].replace("async ", "").replace("def ", "").strip()
+        found_name = re.search(r"^\s*(?:async\s+)?def\s+(\w+)", code, re.MULTILINE)
+        name = found_name.group(1) if found_name else "?"
         mark = "✅ " if keys[i] in correct else ""
         with column.expander(f"{mark}{rank}. {name}  ·  {path}:{line}"):
             words = sorted(set(tokenise(report)) & set(tokenise(texts[i])), key=len, reverse=True)
