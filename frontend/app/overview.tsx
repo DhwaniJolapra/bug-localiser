@@ -14,7 +14,7 @@ function List({ title, items, empty }: { title: string; items: string[]; empty: 
   );
 }
 
-export default function Overview({ id }: { id: number }) {
+export default function Overview({ id, onFindings }: { id: number; onFindings: () => void }) {
   const [dna, setDna] = useState<Dna>();
   const [error, setError] = useState("");
   const [hidden, setHidden] = useState<string[]>([]);
@@ -30,7 +30,7 @@ export default function Overview({ id }: { id: number }) {
     setHidden(next);
     localStorage.setItem(`hidden-${id}`, JSON.stringify(next));
   };
-  const go = (target: string) => document.getElementById(target)?.scrollIntoView({ behavior: "smooth" });
+  const go = (target: string) => (target === "checkup" ? onFindings() : document.getElementById(target)?.scrollIntoView({ behavior: "smooth" }));
 
   return (
     <section id="dna" className="mt-6">

@@ -2,16 +2,20 @@
 import { Command } from "cmdk";
 import { Bell, FolderPlus, PanelLeft, Search, SunMoon, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Architecture from "./architecture";
+import Docs from "./docs";
 import Findings from "./findings";
 import Overview from "./overview";
 import { api, Investigation, Summary } from "../lib/api";
 
 const when = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const title = (i: Investigation) => i.report.trim().split("\n").pop()!.slice(0, 90);
+const TABS = ["Overview", "Findings", "Architecture", "Impact", "Docs", "Investigate"];
 const btn = "flex items-center gap-2 rounded border border-line px-3 py-2 hover:bg-line";
 
 export default function Home() {
   const [data, setData] = useState<Summary>();
+  const [tab, setTab] = useState("Overview");
   const [message, setMessage] = useState("");
   const [project, setProject] = useState<number>();
   const [open, setOpen] = useState<number>();
@@ -45,7 +49,7 @@ export default function Home() {
     setOpen(made.id); setReport("");
   }, "Investigation saved");
   const theme = () => { const d = document.documentElement.dataset; d.theme = d.theme === "light" ? "" : "light"; };
-  const show = (id: number) => { setOpen(id); setPalette(false); setTimeout(() => document.getElementById(`i${id}`)?.scrollIntoView({ behavior: "smooth" }), 50); };
+  const show = (id: number) => { setTab("Investigate"); setOpen(id); setPalette(false); setTimeout(() => document.getElementById(`i${id}`)?.scrollIntoView({ behavior: "smooth" }), 50); };
 
   return (
     <div className="flex min-h-screen">
@@ -88,9 +92,16 @@ export default function Home() {
             <div>
               <h1 className="text-2xl font-extrabold">{current.name}</h1>
               <p className="font-mono text-xs text-muted">{current.files} files · {current.functions} functions · {current.links} call links</p>
-              <Overview key={current.id} id={current.id} />
-              <Findings key={`f${current.id}`} id={current.id} />
-              <h2 className="mt-8 font-extrabold">Investigate a specific bug</h2>
+              <div role="tablist" className="my-5 flex flex-wrap gap-1 border-b border-line">
+                {TABS.map((name) => (
+                  <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`border-b-2 px-3 py-2 font-semibold ${tab === name ? "border-route" : "border-transparent text-muted hover:bg-line"}`}>{name}</button>
+                ))}
+              </div>
+              {tab === "Overview" && <Overview key={current.id} id={current.id} onFindings={() => setTab("Findings")} />}
+              {tab === "Findings" && <Findings key={`f${current.id}`} id={current.id} />}
+              {(tab === "Architecture" || tab === "Impact") && <Architecture key={`${tab}${current.id}`} id={current.id} impact={tab === "Impact"} />}
+              {tab === "Docs" && <Docs key={`d${current.id}`} id={current.id} />}
+              {tab === "Investigate" && <>
               <textarea aria-label="Error or description" value={report} onChange={(e) => setReport(e.target.value)} placeholder="Paste a traceback, or describe what went wrong" className="mt-4 h-28 w-full rounded border border-line bg-surface p-3 font-mono text-xs" />
               <button disabled={busy || report.trim().length < 10} onClick={investigate} className="rounded bg-route px-4 py-2 font-extrabold text-ground disabled:opacity-40">Investigate</button>
               <h2 className="mb-3 mt-8 font-extrabold">Investigations</h2>
@@ -112,6 +123,7 @@ export default function Home() {
                   </li>
                 ))}
               </ol>
+              </>}
             </div>
             <aside>
               <h2 className="mb-2 font-extrabold">Files that keep appearing</h2>
@@ -127,6 +139,7 @@ export default function Home() {
         <Command.List className="max-h-80 overflow-auto">
           <Command.Empty className="p-4 text-muted">No matches.</Command.Empty>
           <Command.Item onSelect={() => { setPalette(false); file.current?.click(); }}>Add project ZIP</Command.Item>
+          {TABS.map((name) => <Command.Item key={name} onSelect={() => { setTab(name); setPalette(false); }}>Go to {name}</Command.Item>)}
           <Command.Item onSelect={() => { theme(); setPalette(false); }}>Switch light or dark theme</Command.Item>
           {data?.projects.map((p) => <Command.Item key={p.id} value={`project ${p.name} ${p.id}`} onSelect={() => { setProject(p.id); setPalette(false); }}>Project: {p.name}</Command.Item>)}
           {data?.investigations.map((i) => <Command.Item key={i.id} value={`${title(i)} ${i.project} ${i.id}`} onSelect={() => show(i.id)}>{title(i)}</Command.Item>)}

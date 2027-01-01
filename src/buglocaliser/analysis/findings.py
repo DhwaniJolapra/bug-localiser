@@ -5,6 +5,7 @@ import re
 import urllib.request
 
 from buglocaliser.analysis.checkup import checkup, lint
+from buglocaliser.analysis.modules import slow_patterns
 from buglocaliser.analysis.dna import read_text_files
 from buglocaliser.parsing.functions import split_lines
 
@@ -40,6 +41,14 @@ def all_findings(data: bytes) -> list[dict]:
             lines = split_lines(source)
             for row, message in lint(path, source, "S301,S307,S324,S501,S506,S602,S605,S608,S701"):
                 found.append(make("Security", "Risky code", path, row, message, lines[row - 1].strip()))
+    for path, source in list(python.items())[:300]:
+        try:
+            lines = split_lines(source)
+            for row in slow_patterns(source):
+                found.append(make("Performance", "Call inside a loop", path, row,
+                                  "May run once per item. Seen in the code, not measured.", lines[row - 1].strip()))
+        except (SyntaxError, ValueError, RecursionError):
+            continue
     for f in found:
         f["code"] = LITERAL.sub('"••••"', f["code"])  # hide any string that might be a secret
     return found

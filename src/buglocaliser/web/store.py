@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from buglocaliser.analysis.findings import all_findings, library_findings
+from buglocaliser.analysis.modules import project_map, readme
 from buglocaliser.analysis.dna import project_dna, suggestions
 from buglocaliser.analysis.codemap import build_map, read_zip
 
@@ -88,13 +89,25 @@ def dna(project_id: int):
 
 @router.get("/projects/{project_id}/findings")
 def findings(project_id: int):
-    found = analysis(project_id, "findings:1", all_findings)
+    found = analysis(project_id, "findings:2", all_findings)
     extra = query("SELECT result FROM analysis WHERE project_id=? AND kind='libraries'", project_id)
     if extra:
         found = found + json.loads(extra[0]["result"])["findings"]
     marks = {r["kind"][5:]: r["result"] for r in
              query("SELECT kind,result FROM analysis WHERE project_id=? AND kind LIKE 'mark:%'", project_id)}
     return {"findings": [{**f, "status": marks.get(f["key"], "open")} for f in found]}
+
+
+@router.get("/projects/{project_id}/map")
+def architecture(project_id: int):
+    return analysis(project_id, "map:1", lambda data: project_map(read_zip(data)))
+
+
+@router.get("/projects/{project_id}/readme")
+def readme_draft(project_id: int):
+    dna_result = analysis(project_id, "dna:1", project_dna)
+    name = query("SELECT name FROM project WHERE id=?", project_id)[0]["name"]
+    return {"markdown": readme(name, dna_result)}
 
 
 class Mark(BaseModel):

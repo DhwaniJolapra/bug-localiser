@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, Finding } from "../lib/api";
 
-const TABS = ["All", "Secrets", "Security", "Libraries", "Quality"];
+const TABS = ["All", "Secrets", "Security", "Libraries", "Performance", "Quality"];
 
 export default function Findings({ id }: { id: number }) {
   const [items, setItems] = useState<Finding[]>();
