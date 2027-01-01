@@ -8,7 +8,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from buglocaliser.analysis.checkup import checkup
+from buglocaliser.analysis.findings import all_findings, library_findings
+from buglocaliser.analysis.dna import project_dna, suggestions
 from buglocaliser.analysis.codemap import build_map, read_zip
 
 DB = Path("data/app.db")
@@ -25,6 +26,8 @@ def query(sql: str, *args) -> list[dict]:
         db.execute("CREATE TABLE IF NOT EXISTS investigation(id INTEGER PRIMARY KEY, project_id INT"
                    " REFERENCES project ON DELETE CASCADE, report TEXT, suspects TEXT,"
                    " created TEXT DEFAULT CURRENT_TIMESTAMP)")
+        db.execute("CREATE TABLE IF NOT EXISTS analysis(project_id INT REFERENCES project ON DELETE CASCADE,"
+                   " kind TEXT, result TEXT, PRIMARY KEY(project_id, kind))")
         cursor = db.execute(sql, args)
         if sql.startswith("INSERT"):
             return [{"id": cursor.lastrowid}]
@@ -64,12 +67,53 @@ def delete_project(project_id: int):
     return {"ok": True}
 
 
-@router.get("/projects/{project_id}/checkup")
-def project_checkup(project_id: int):
+def analysis(project_id: int, kind: str, build):
+    """The shared foundation: each module's result is computed once per project and reused."""
+    saved = query("SELECT result FROM analysis WHERE project_id=? AND kind=?", project_id, kind)
+    if saved:
+        return json.loads(saved[0]["result"])
     rows = query("SELECT zip FROM project WHERE id=?", project_id)
     if not rows:
         raise HTTPException(404, "Project not found")
-    return {"findings": checkup(read_zip(rows[0]["zip"]))}
+    result = build(rows[0]["zip"])
+    query("INSERT OR REPLACE INTO analysis VALUES(?,?,?)", project_id, kind, json.dumps(result))
+    return result
+
+
+@router.get("/projects/{project_id}/dna")
+def dna(project_id: int):
+    result = analysis(project_id, "dna:1", project_dna)
+    return {**result, "suggestions": suggestions(result)}
+
+
+@router.get("/projects/{project_id}/findings")
+def findings(project_id: int):
+    found = analysis(project_id, "findings:1", all_findings)
+    extra = query("SELECT result FROM analysis WHERE project_id=? AND kind='libraries'", project_id)
+    if extra:
+        found = found + json.loads(extra[0]["result"])["findings"]
+    marks = {r["kind"][5:]: r["result"] for r in
+             query("SELECT kind,result FROM analysis WHERE project_id=? AND kind LIKE 'mark:%'", project_id)}
+    return {"findings": [{**f, "status": marks.get(f["key"], "open")} for f in found]}
+
+
+class Mark(BaseModel):
+    status: str = Field(pattern="^(open|fixed|ignored)$")
+
+
+@router.put("/projects/{project_id}/findings/{key}")
+def mark(project_id: int, key: str, body: Mark):
+    query("INSERT OR REPLACE INTO analysis VALUES(?,?,?)", project_id, f"mark:{key[:32]}", body.status)
+    return {"ok": True}
+
+
+@router.post("/projects/{project_id}/libraries")
+def libraries(project_id: int):
+    try:
+        result = analysis(project_id, "libraries", library_findings)
+    except OSError:
+        raise HTTPException(502, "Could not reach the advisory database. Check your connection.")
+    return {"checked": result["checked"], "found": len(result["findings"])}
 
 
 class Report(BaseModel):

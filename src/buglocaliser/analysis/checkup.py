@@ -11,14 +11,14 @@ from buglocaliser.parsing.functions import split_lines
 
 ROUTES = {"get", "post", "put", "patch", "delete", "route"}
 BRANCHES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.BoolOp, ast.IfExp)
-RULES = "F63,F7,F82,F841,B006,B008,B023,E722,S105,S110,S307,S602,S608"
+RULES = "F63,F7,F82,F841,B006,B008,B023,E722,S110"
 
 
-def lint(path: str, source: str) -> list[tuple[int, str]]:
+def lint(path: str, source: str, rules: str = RULES) -> list[tuple[int, str]]:
     """Ruff reads the code from memory, so nothing is written to disk."""
     result = subprocess.run(
         [sys.executable, "-m", "ruff", "check", "--isolated", "--no-cache", "--output-format=json",
-         f"--select={RULES}", "--config=lint.flake8-bugbear.extend-immutable-calls=['fastapi.File','fastapi.Depends','fastapi.Form','fastapi.Query']",
+         f"--select={rules}", "--config=lint.flake8-bugbear.extend-immutable-calls=['fastapi.File','fastapi.Depends','fastapi.Form','fastapi.Query']",
          "--stdin-filename=file.py", "-"],
         input=source, capture_output=True, text=True, timeout=30,
     )

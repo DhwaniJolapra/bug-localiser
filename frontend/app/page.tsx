@@ -2,7 +2,9 @@
 import { Command } from "cmdk";
 import { Bell, FolderPlus, PanelLeft, Search, SunMoon, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, Finding, Investigation, Summary } from "../lib/api";
+import Findings from "./findings";
+import Overview from "./overview";
+import { api, Investigation, Summary } from "../lib/api";
 
 const when = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const title = (i: Investigation) => i.report.trim().split("\n").pop()!.slice(0, 90);
@@ -38,14 +40,6 @@ export default function Home() {
     setProject(made.id);
   }, "Project added");
   const current = data?.projects.find((p) => p.id === project) ?? data?.projects[0];
-  const [findings, setFindings] = useState<Finding[]>();
-  const id = current?.id;
-  useEffect(() => {
-    setFindings(undefined);
-    let stale = false;
-    if (id) api<{ findings: Finding[] }>(`/projects/${id}/checkup`).then((r) => !stale && setFindings(r.findings)).catch((e) => setMessage(e.message));
-    return () => { stale = true; };
-  }, [id]);
   const investigate = () => current && run(async () => {
     const made = await api<{ id: number }>(`/projects/${current.id}/investigations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report }) });
     setOpen(made.id); setReport("");
@@ -94,18 +88,8 @@ export default function Home() {
             <div>
               <h1 className="text-2xl font-extrabold">{current.name}</h1>
               <p className="font-mono text-xs text-muted">{current.files} files · {current.functions} functions · {current.links} call links</p>
-              <h2 className="mb-2 mt-6 font-extrabold">Checkup {findings && <span className="text-muted">· {findings.length} possible problems</span>}</h2>
-              {!findings && <p className="animate-pulse text-muted">Checking the code…</p>}
-              {findings?.length === 0 && <p className="text-muted">These checks found nothing. That does not prove the code is free of bugs.</p>}
-              {findings?.map((f, n) => (
-                <details key={`${id}-${n}`} className="mb-2 rounded border border-line bg-surface">
-                  <summary className="cursor-pointer p-3 hover:bg-line">
-                    <span className="font-semibold">{f.kind}</span> <span className="break-all font-mono text-xs text-muted">{f.path}:{f.line}</span>
-                    <span className="block text-muted">{f.message}</span>
-                  </summary>
-                  <pre className="overflow-x-auto border-t border-line p-3 font-mono text-xs">{f.code}</pre>
-                </details>
-              ))}
+              <Overview key={current.id} id={current.id} />
+              <Findings key={`f${current.id}`} id={current.id} />
               <h2 className="mt-8 font-extrabold">Investigate a specific bug</h2>
               <textarea aria-label="Error or description" value={report} onChange={(e) => setReport(e.target.value)} placeholder="Paste a traceback, or describe what went wrong" className="mt-4 h-28 w-full rounded border border-line bg-surface p-3 font-mono text-xs" />
               <button disabled={busy || report.trim().length < 10} onClick={investigate} className="rounded bg-route px-4 py-2 font-extrabold text-ground disabled:opacity-40">Investigate</button>
