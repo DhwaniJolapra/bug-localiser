@@ -3,6 +3,7 @@ import { Command } from "cmdk";
 import { Bell, FolderPlus, PanelLeft, Search, SunMoon, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Architecture from "./architecture";
+import Assistant from "./assistant";
 import Docs from "./docs";
 import Findings from "./findings";
 import Studio from "./studio";
@@ -11,7 +12,7 @@ import { api, Investigation, Summary } from "../lib/api";
 
 const when = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const title = (i: Investigation) => i.report.trim().split("\n").pop()!.slice(0, 90);
-const TABS = ["Overview", "Findings", "Code", "Architecture", "Impact", "Docs", "Investigate"];
+const TABS = ["Overview", "Findings", "Code", "Architecture", "Impact", "Docs", "Investigate", "Assistant"];
 const btn = "flex items-center gap-2 rounded border border-line px-3 py-2 hover:bg-line";
 
 export default function Home() {
@@ -103,6 +104,7 @@ export default function Home() {
               {tab === "Findings" && <Findings key={`f${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
               {(tab === "Architecture" || tab === "Impact") && <Architecture key={`${tab}${current.id}`} id={current.id} impact={tab === "Impact"} />}
               {tab === "Code" && <Studio key={`c${current.id}`} id={current.id} target={target} />}
+              {tab === "Assistant" && <Assistant key={`a${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
               {tab === "Docs" && <Docs key={`d${current.id}`} id={current.id} />}
               {tab === "Investigate" && <>
               <textarea aria-label="Error or description" value={report} onChange={(e) => setReport(e.target.value)} placeholder="Paste a traceback, or describe what went wrong" className="mt-4 h-28 w-full rounded border border-line bg-surface p-3 font-mono text-xs" />

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from buglocaliser.analysis.findings import all_findings, library_findings
 from buglocaliser.analysis.modules import project_map, readme
 from buglocaliser.analysis.dna import project_dna, read_text_files, suggestions
+from buglocaliser.analysis.assistant import ask
 from buglocaliser.analysis.codemap import build_map, read_zip
 
 DB = Path("data/app.db")
@@ -116,6 +117,28 @@ def source_files(project_id: int):
     if not rows:
         raise HTTPException(404, "Project not found")
     return {str(path): text for path, text in read_text_files(rows[0]["zip"]) if text is not None}
+
+
+class Turn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(max_length=8000)
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    history: list[Turn] = []
+
+
+@router.post("/projects/{project_id}/ask")
+def ask_project(project_id: int, body: Question):
+    rows = query("SELECT zip FROM project WHERE id=?", project_id)
+    if not rows:
+        raise HTTPException(404, "Project not found")
+    dna_result = analysis(project_id, "dna:1", project_dna)
+    found = analysis(project_id, "findings:2", all_findings)
+    facts = {k: dna_result[k] for k in ("languages", "frameworks", "dependencies", "endpoints", "tables")}
+    facts["findings"] = [f"{f['kind']} {f['path']}:{f['line']}" for f in found[:20]]
+    return ask(read_zip(rows[0]["zip"]), facts, body.question, [t.model_dump() for t in body.history])
 
 
 class Mark(BaseModel):
