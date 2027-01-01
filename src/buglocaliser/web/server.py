@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from buglocaliser.analysis.codemap import build_map, read_zip
@@ -14,6 +15,7 @@ from buglocaliser.parsing.functions import extract_functions
 from buglocaliser.ranking.features import bm25, memory
 from buglocaliser.retrieval.bm25 import tokenise
 from buglocaliser.search import lock
+from buglocaliser.web import store
 
 app = FastAPI(title="Bug Localiser")
 FRAME = re.compile(r'File "([^"]+)", line (\d+)')
@@ -105,3 +107,9 @@ def run(case: Case):
     except (binascii.Error, ValueError) as error:
         raise HTTPException(400, str(error))
     return investigate(files, case.report)
+
+
+app.include_router(store.router)
+FRONTEND = Path(__file__).parents[3] / "frontend" / "out"
+if FRONTEND.is_dir():
+    app.mount("/app", StaticFiles(directory=FRONTEND, html=True))

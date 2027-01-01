@@ -1,0 +1,13 @@
+@import url("https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=JetBrains+Mono&display=swap");
+@import "tailwindcss";
+@theme { --font-sans: Overpass, sans-serif; --font-mono: "JetBrains Mono", monospace;
+  --color-ground: var(--g); --color-surface: var(--s); --color-line: var(--l); --color-muted: var(--m); --color-route: var(--r); }
+:root { --g:#0e1422; --s:#151d30; --l:#2a3554; --t:#eef1f8; --m:#9aa6c3; --r:#ff5d52 }
+[data-theme="light"] { --g:#f3f4f1; --s:#ffffff; --l:#d5d9d0; --t:#14213d; --m:#55607a; --r:#c71f16 }
+body { background: var(--g); color: var(--t) }
+button { cursor: pointer; transition: background .15s, border-color .15s }
+:focus-visible { outline: 2px solid var(--r); outline-offset: 2px }
+[cmdk-item] { padding: 10px 16px; cursor: pointer } [cmdk-item][data-selected="true"] { background: var(--l) }
+[cmdk-overlay] { position: fixed; inset: 0; background: #0009 }
+[cmdk-dialog] { position: fixed; top: 15vh; left: 50%; translate: -50%; width: min(560px, 92vw); background: var(--s); border: 1px solid var(--l); border-radius: 4px }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
