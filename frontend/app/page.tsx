@@ -1,6 +1,6 @@
 "use client";
 import { Command } from "cmdk";
-import { Bell, FolderPlus, PanelLeft, Search, SunMoon, Trash2 } from "lucide-react";
+import { Bell, FolderPlus, GitBranch, PanelLeft, Search, SunMoon, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Architecture from "./architecture";
 import Assistant from "./assistant";
@@ -46,6 +46,14 @@ export default function Home() {
     const made = await api<{ id: number }>(`/projects?name=${encodeURIComponent(f.name.replace(/\.zip$/i, ""))}`, { method: "POST", body: f });
     setProject(made.id);
   }, "Project added");
+  const importRepo = () => {
+    const url = prompt("Paste a public GitHub repository link");
+    if (url) run(async () => {
+      const made = await api<{ id: number }>("/projects/github", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+      setProject(made.id);
+      setTarget(undefined);
+    }, "Project imported");
+  };
   const current = data?.projects.find((p) => p.id === project) ?? data?.projects[0];
   const investigate = () => current && run(async () => {
     const made = await api<{ id: number }>(`/projects/${current.id}/investigations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report }) });
@@ -67,6 +75,7 @@ export default function Home() {
             </div>
           ))}
           <button className={`${btn} mt-3 w-full`} disabled={busy} onClick={() => file.current?.click()}><FolderPlus size={15} />Add project ZIP</button>
+          <button className={`${btn} mt-2 w-full`} disabled={busy} onClick={importRepo}><GitBranch size={15} />Import from GitHub</button>
         </nav>
       )}
       <input ref={file} type="file" accept=".zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
@@ -89,6 +98,7 @@ export default function Home() {
             <h1 className="text-4xl font-extrabold leading-tight">Follow a bug back to its source.</h1>
             <p className="my-4 text-muted">Add a Python project as a ZIP. It is stored on this computer and read, never run.</p>
             <button className="rounded bg-route px-5 py-3 font-extrabold text-ground" onClick={() => file.current?.click()}>Add your first project</button>
+            <button className="ml-3 underline" onClick={importRepo}>or import from GitHub</button>
           </section>
         ) : (
           <div className="grid gap-8 p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
@@ -145,6 +155,7 @@ export default function Home() {
           <Command.Empty className="p-4 text-muted">No matches.</Command.Empty>
           <Command.Item onSelect={() => { setPalette(false); file.current?.click(); }}>Add project ZIP</Command.Item>
           {TABS.map((name) => <Command.Item key={name} onSelect={() => { setTab(name); setPalette(false); }}>Go to {name}</Command.Item>)}
+          <Command.Item onSelect={() => { setPalette(false); importRepo(); }}>Import from GitHub</Command.Item>
           <Command.Item onSelect={() => { theme(); setPalette(false); }}>Switch light or dark theme</Command.Item>
           {data?.projects.map((p) => <Command.Item key={p.id} value={`project ${p.name} ${p.id}`} onSelect={() => { setProject(p.id); setPalette(false); }}>Project: {p.name}</Command.Item>)}
           {data?.investigations.map((i) => <Command.Item key={i.id} value={`${title(i)} ${i.project} ${i.id}`} onSelect={() => show(i.id)}>{title(i)}</Command.Item>)}

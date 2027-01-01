@@ -33,3 +33,16 @@ def test_files_never_include_env(tmp_path, monkeypatch):
     pid = client.post("/api/v1/projects?name=p", content=data.getvalue()).json()["id"]
 
     assert client.get(f"/api/v1/projects/{pid}/files").json() == {"a.py": "x = 1\n"}
+
+
+def test_imports_from_github(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB", tmp_path / "t.db")
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("repo-HEAD/a.py", "def f():\n    pass\n")
+    monkeypatch.setattr(store, "download", lambda repo: data.getvalue())
+    client = TestClient(server.app)
+
+    assert client.post("/api/v1/projects/github", json={"url": "https://github.com/me/shop"}).status_code == 200
+    assert client.get("/api/v1/summary").json()["projects"][0]["name"] == "shop"
+    assert client.post("/api/v1/projects/github", json={"url": "https://evil.com/a/b"}).status_code == 400

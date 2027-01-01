@@ -12,6 +12,7 @@ from buglocaliser.analysis.findings import all_findings, library_findings
 from buglocaliser.analysis.modules import project_map, readme
 from buglocaliser.analysis.dna import project_dna, read_text_files, suggestions
 from buglocaliser.analysis.assistant import ask
+from buglocaliser.live import download, parse_repo
 from buglocaliser.analysis.codemap import build_map, read_zip
 
 DB = Path("data/app.db")
@@ -55,12 +56,31 @@ async def create_project(name: str, request: Request):
         data += chunk
         if len(data) > 20_000_000:
             raise HTTPException(413, "ZIP is over 20 MB")
+    return save_project(name, bytes(data))
+
+
+def save_project(name: str, data: bytes) -> dict:
     try:
-        codemap = build_map(read_zip(bytes(data)))
+        codemap = build_map(read_zip(data))
     except ValueError as error:
         raise HTTPException(400, str(error))
     return query("INSERT INTO project(name,files,functions,links,zip) VALUES(?,?,?,?,?)", name[:80],
-                 codemap["files"], len(codemap["functions"]), len(codemap["edges"]), bytes(data))[0]
+                 codemap["files"], len(codemap["functions"]), len(codemap["edges"]), data)[0]
+
+
+class Link(BaseModel):
+    url: str = Field(min_length=3, max_length=300)
+
+
+@router.post("/projects/github")
+def import_github(body: Link):
+    """Public repositories only. Downloads the latest code, never runs it."""
+    try:
+        repo = parse_repo(body.url)
+        data = download(repo)
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+    return save_project(repo.split("/")[1], data)
 
 
 @router.delete("/projects/{project_id}")
