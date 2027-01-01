@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from buglocaliser.analysis.findings import all_findings, library_findings
 from buglocaliser.analysis.modules import project_map, readme
-from buglocaliser.analysis.dna import project_dna, suggestions
+from buglocaliser.analysis.dna import project_dna, read_text_files, suggestions
 from buglocaliser.analysis.codemap import build_map, read_zip
 
 DB = Path("data/app.db")
@@ -108,6 +108,14 @@ def readme_draft(project_id: int):
     dna_result = analysis(project_id, "dna:1", project_dna)
     name = query("SELECT name FROM project WHERE id=?", project_id)[0]["name"]
     return {"markdown": readme(name, dna_result)}
+
+
+@router.get("/projects/{project_id}/files")
+def source_files(project_id: int):
+    rows = query("SELECT zip FROM project WHERE id=?", project_id)
+    if not rows:
+        raise HTTPException(404, "Project not found")
+    return {str(path): text for path, text in read_text_files(rows[0]["zip"]) if text is not None}
 
 
 class Mark(BaseModel):

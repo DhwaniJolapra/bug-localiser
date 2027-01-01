@@ -5,17 +5,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Architecture from "./architecture";
 import Docs from "./docs";
 import Findings from "./findings";
+import Studio from "./studio";
 import Overview from "./overview";
 import { api, Investigation, Summary } from "../lib/api";
 
 const when = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const title = (i: Investigation) => i.report.trim().split("\n").pop()!.slice(0, 90);
-const TABS = ["Overview", "Findings", "Architecture", "Impact", "Docs", "Investigate"];
+const TABS = ["Overview", "Findings", "Code", "Architecture", "Impact", "Docs", "Investigate"];
 const btn = "flex items-center gap-2 rounded border border-line px-3 py-2 hover:bg-line";
 
 export default function Home() {
   const [data, setData] = useState<Summary>();
   const [tab, setTab] = useState("Overview");
+  const [target, setTarget] = useState<{ path: string; line: number }>();
   const [message, setMessage] = useState("");
   const [project, setProject] = useState<number>();
   const [open, setOpen] = useState<number>();
@@ -59,7 +61,7 @@ export default function Home() {
           <p className="mb-2 px-2 text-muted">Projects</p>
           {data?.projects.map((p) => (
             <div key={p.id} className="group flex items-center">
-              <button onClick={() => setProject(p.id)} aria-current={current?.id === p.id} className={`min-w-0 flex-1 truncate border-l-4 px-2 py-2 text-left hover:bg-line ${current?.id === p.id ? "border-route bg-line" : "border-transparent"}`}>{p.name}</button>
+              <button onClick={() => { setProject(p.id); setTarget(undefined); }} aria-current={current?.id === p.id} className={`min-w-0 flex-1 truncate border-l-4 px-2 py-2 text-left hover:bg-line ${current?.id === p.id ? "border-route bg-line" : "border-transparent"}`}>{p.name}</button>
               <button aria-label={`Delete ${p.name}`} className="p-2 opacity-40 hover:opacity-100" onClick={() => confirm(`Delete ${p.name} and its investigations?`) && run(() => api(`/projects/${p.id}`, { method: "DELETE" }), "Project deleted")}><Trash2 size={14} /></button>
             </div>
           ))}
@@ -98,8 +100,9 @@ export default function Home() {
                 ))}
               </div>
               {tab === "Overview" && <Overview key={current.id} id={current.id} onFindings={() => setTab("Findings")} />}
-              {tab === "Findings" && <Findings key={`f${current.id}`} id={current.id} />}
+              {tab === "Findings" && <Findings key={`f${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
               {(tab === "Architecture" || tab === "Impact") && <Architecture key={`${tab}${current.id}`} id={current.id} impact={tab === "Impact"} />}
+              {tab === "Code" && <Studio key={`c${current.id}`} id={current.id} target={target} />}
               {tab === "Docs" && <Docs key={`d${current.id}`} id={current.id} />}
               {tab === "Investigate" && <>
               <textarea aria-label="Error or description" value={report} onChange={(e) => setReport(e.target.value)} placeholder="Paste a traceback, or describe what went wrong" className="mt-4 h-28 w-full rounded border border-line bg-surface p-3 font-mono text-xs" />

@@ -11,3 +11,4 @@ button { cursor: pointer; transition: background .15s, border-color .15s }
 [cmdk-overlay] { position: fixed; inset: 0; background: #0009 }
 [cmdk-dialog] { position: fixed; top: 15vh; left: 50%; translate: -50%; width: min(560px, 92vw); background: var(--s); border: 1px solid var(--l); border-radius: 4px }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+.hit-line { background: color-mix(in srgb, var(--r) 30%, transparent) }

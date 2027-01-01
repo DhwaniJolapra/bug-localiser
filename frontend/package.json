@@ -1,3 +1,1 @@
-{"name":"bug-localiser-ui","private":true,"scripts":{"dev":"next dev","build":"next build"},
-"dependencies":{"next":"15.5.4","react":"19.1.1","react-dom":"19.1.1","cmdk":"1.1.1","lucide-react":"0.544.0"},
-"devDependencies":{"typescript":"5.9.2","@types/react":"19.1.13","@types/node":"24.5.2","tailwindcss":"4.1.13","@tailwindcss/postcss":"4.1.13"}}
+{"name":"bug-localiser-ui","private":true,"scripts":{"dev":"next dev","prebuild":"node -e \"require('fs').cpSync('node_modules/monaco-editor/min/vs','public/vs',{recursive:true})\"","build":"next build"},"dependencies":{"@monaco-editor/react":"^4.7.0","cmdk":"1.1.1","lucide-react":"0.544.0","monaco-editor":"^0.52.2","next":"15.5.4","react":"19.1.1","react-dom":"19.1.1"},"devDependencies":{"@tailwindcss/postcss":"4.1.13","@types/node":"24.5.2","@types/react":"19.1.13","tailwindcss":"4.1.13","typescript":"5.9.2"}}

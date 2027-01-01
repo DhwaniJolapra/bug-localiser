@@ -4,7 +4,7 @@ import { api, Finding } from "../lib/api";
 
 const TABS = ["All", "Secrets", "Security", "Libraries", "Performance", "Quality"];
 
-export default function Findings({ id }: { id: number }) {
+export default function Findings({ id, onOpen }: { id: number; onOpen: (path: string, line: number) => void }) {
   const [items, setItems] = useState<Finding[]>();
   const [tab, setTab] = useState("All");
   const [closed, setClosed] = useState(false);
@@ -52,6 +52,7 @@ export default function Findings({ id }: { id: number }) {
           <div className="border-t border-line p-3">
             {f.category === "Libraries" ? <a className="underline" href={f.code} target="_blank">Read the advisory</a> : f.code && <pre className="overflow-x-auto font-mono text-xs">{f.code}</pre>}
             <div className="mt-2 flex gap-4">
+              <button className="font-semibold underline" onClick={() => onOpen(f.path, f.line)}>Open in code</button>
               {["fixed", "ignored", "open"].filter((s) => s !== f.status).map((s) => <button key={s} className="underline" onClick={() => mark(f.key, s)}>Mark {s}</button>)}
             </div>
           </div>
