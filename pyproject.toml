@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "buglocaliser"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["numpy", "pandas", "lightgbm", "fastapi", "uvicorn", "streamlit"]
+dependencies = ["numpy", "pandas", "lightgbm", "fastapi", "uvicorn", "streamlit", "ruff"]
 
 [project.optional-dependencies]
 dev = ["pytest", "httpx"]

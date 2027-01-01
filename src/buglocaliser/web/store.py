@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from buglocaliser.analysis.checkup import checkup
 from buglocaliser.analysis.codemap import build_map, read_zip
 
 DB = Path("data/app.db")
@@ -61,6 +62,14 @@ async def create_project(name: str, request: Request):
 def delete_project(project_id: int):
     query("DELETE FROM project WHERE id=?", project_id)
     return {"ok": True}
+
+
+@router.get("/projects/{project_id}/checkup")
+def project_checkup(project_id: int):
+    rows = query("SELECT zip FROM project WHERE id=?", project_id)
+    if not rows:
+        raise HTTPException(404, "Project not found")
+    return {"findings": checkup(read_zip(rows[0]["zip"]))}
 
 
 class Report(BaseModel):

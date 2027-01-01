@@ -3,6 +3,8 @@ export type Project = { id: number; name: string; files: number; functions: numb
 export type Investigation = { id: number; project_id: number; project: string; report: string; suspects: Suspect[]; created: string };
 export type Summary = { projects: Project[]; investigations: Investigation[]; hotspots: { project: string; path: string; count: number }[] };
 
+export type Finding = { kind: string; path: string; line: number; message: string; code: string };
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/v1${path}`, init);
   const body = await res.json().catch(() => ({}));

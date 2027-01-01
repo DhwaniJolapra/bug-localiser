@@ -18,6 +18,10 @@ from buglocaliser.search import lock
 from buglocaliser.web import store
 
 app = FastAPI(title="Bug Localiser")
+# Words that say nothing about where a bug is.
+STOP = set("a an and are as at be but by can does for from get has have how if in instead into is it its my "
+           "no not of on or should show shows so that the then there this to was what when which while who why "
+           "with would you your bug error errors fail fails failed issue problem wrong working work".split())
 FRAME = re.compile(r'File "([^"]+)", line (\d+)')
 
 
@@ -80,12 +84,15 @@ def investigate(files: dict[str, str], report: str) -> dict:
 
     with lock:
         memory.clear()
-        found = bm25(report, texts)[:10]
+        meaningful = set(tokenise(report)) - STOP
+        found = bm25(" ".join(meaningful), texts)[:10]
         memory.clear()
-    words = set(tokenise(report))
     for position, (_, i) in enumerate(found, 1):
-        shared = sorted(words & set(tokenise(texts[i])), key=len, reverse=True)[:5]
-        add(*keys[i], f"Word match #{position}: {', '.join(shared)}")
+        shared = sorted(meaningful & set(tokenise(texts[i])), key=len, reverse=True)[:5]
+        name = next(s["name"] for s in spans[keys[i][0]] if s["start"] == keys[i][1])
+        # One shared word is too weak, unless it is part of the function or file name.
+        if len(shared) > 1 or set(shared) & set(tokenise(f"{name} {keys[i][0]}")):
+            add(*keys[i], f"Word match #{position}: {', '.join(shared)}")
 
     links = [{"from": a, "to": b, "line": e["line"], "sure": e["sure"]}
              for (a, b), e in codemap["edges"].items()]
