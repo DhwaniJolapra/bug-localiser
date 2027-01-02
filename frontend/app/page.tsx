@@ -7,6 +7,7 @@ import Assistant from "./assistant";
 import Changes from "./changes";
 import Docs from "./docs";
 import Findings from "./findings";
+import Guide, { Tour } from "./guide";
 import Studio from "./studio";
 import Overview from "./overview";
 import { api, Investigation, Summary } from "../lib/api";
@@ -20,6 +21,9 @@ export default function Home() {
   const [data, setData] = useState<Summary>();
   const [tab, setTab] = useState("Overview");
   const [target, setTarget] = useState<{ path: string; line: number }>();
+  const [tour, setTour] = useState(false);
+  useEffect(() => { if (!localStorage.getItem("toured")) setTour(true); }, []);
+  const endTour = () => { localStorage.setItem("toured", "1"); setTour(false); };
   const [message, setMessage] = useState("");
   const [project, setProject] = useState<number>();
   const [open, setOpen] = useState<number>();
@@ -86,6 +90,7 @@ export default function Home() {
           <button className={`${btn} mr-auto text-muted`} onClick={() => setPalette(true)}><Search size={15} />Search <kbd className="font-mono text-xs">⌘K</kbd></button>
           <span role="status" className="text-muted">{message}</span>
           <button className={btn} aria-label="Recent activity" aria-expanded={notes} onClick={() => setNotes(!notes)}><Bell size={16} /></button>
+          <button className={btn} onClick={() => setTour(true)}>How it works</button>
           <button className={btn} aria-label="Switch theme" onClick={theme}><SunMoon size={16} /></button>
           {notes && (
             <ul className="absolute right-4 top-14 z-10 w-80 rounded border border-line bg-surface p-3">
@@ -111,6 +116,7 @@ export default function Home() {
                   <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`border-b-2 px-3 py-2 font-semibold ${tab === name ? "border-route" : "border-transparent text-muted hover:bg-line"}`}>{name}</button>
                 ))}
               </div>
+              <Guide id={current.id} tab={tab} onTab={setTab} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />
               {tab === "Overview" && <Overview key={current.id} id={current.id} onFindings={() => setTab("Findings")} />}
               {tab === "Findings" && <Findings key={`f${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
               {(tab === "Architecture" || tab === "Impact") && <Architecture key={`${tab}${current.id}`} id={current.id} impact={tab === "Impact"} />}
@@ -151,6 +157,7 @@ export default function Home() {
           </div>
         )}
       </main>
+      <Tour show={tour} onClose={endTour} />
       <Command.Dialog open={palette} onOpenChange={setPalette} label="Command palette">
         <Command.Input placeholder="Search projects, investigations, actions" className="w-full border-b border-line bg-transparent p-4 outline-none" />
         <Command.List className="max-h-80 overflow-auto">
@@ -158,6 +165,7 @@ export default function Home() {
           <Command.Item onSelect={() => { setPalette(false); file.current?.click(); }}>Add project ZIP</Command.Item>
           {TABS.map((name) => <Command.Item key={name} onSelect={() => { setTab(name); setPalette(false); }}>Go to {name}</Command.Item>)}
           <Command.Item onSelect={() => { setPalette(false); importRepo(); }}>Import from GitHub</Command.Item>
+          <Command.Item onSelect={() => { setPalette(false); setTour(true); }}>Show the welcome tour</Command.Item>
           <Command.Item onSelect={() => { theme(); setPalette(false); }}>Switch light or dark theme</Command.Item>
           {data?.projects.map((p) => <Command.Item key={p.id} value={`project ${p.name} ${p.id}`} onSelect={() => { setProject(p.id); setPalette(false); }}>Project: {p.name}</Command.Item>)}
           {data?.investigations.map((i) => <Command.Item key={i.id} value={`${title(i)} ${i.project} ${i.id}`} onSelect={() => show(i.id)}>{title(i)}</Command.Item>)}
