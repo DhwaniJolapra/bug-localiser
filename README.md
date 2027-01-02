@@ -1,57 +1,58 @@
-# Bug Localiser
+# Bug Localiser: your software, understood
 
-**Live demo:** https://bug-localiser-dhwani.streamlit.app
+A local tool that maps a Python project, points out possible problems and ranks the
+functions to check for a reported bug. It reads code and never runs it.
 
-Ranks the Python functions most likely to need fixing for a bug report.
+![Project overview](docs/img/overview.png)
+
+## Features
+
+- **Overview:** languages, frameworks, dependencies, endpoints, tables and next steps
+- **Findings:** possible secrets, risky code, calls inside loops, fragile functions, library advisories
+- **Code:** a read-only Monaco editor that opens findings at the line
+- **Architecture and impact:** which files call which, and what a change could affect
+- **Investigate:** suspects for a traceback or a bug description
+- **Changes:** compare findings between two versions
+- **Docs and assistant:** a README draft, and questions answered by a local model
+- Projects from a ZIP or a public GitHub link
+
+![Code view](docs/img/code.png)
+![Architecture map](docs/img/architecture.png)
 
 ## How it works
 
-BM25 word search shortlists 100 functions. A LightGBM LambdaRank model reorders
-them using search score, position, name and path matches, error traces and length.
+FastAPI and SQLite serve a Next.js frontend. Python's `ast` module builds the function
+and call map, Ruff and custom rules produce findings, BM25 and traceback matching rank
+suspects, and each project's analysis is cached.
 
-## Results
+## Evaluation of bug localisation
 
-### Final test: 274 SWE-bench Lite bugs from projects not used in training
+274 SWE-bench Lite bugs from projects not used in training:
 
 | Method | Top 1 | Top 5 | Top 10 | MRR |
 |---|---|---|---|---|
 | BM25 word search | 0.182 | 0.361 | 0.434 | 0.265 |
-| LightGBM ranker | 0.179 | 0.339 | 0.434 | 0.267 |
+| LightGBM reranker | 0.179 | 0.339 | 0.434 | 0.267 |
 
-The ranker did not beat BM25. The 95% interval for its change in top 5 is
--0.062 to 0.018.
-
-### Validation: 37 bugs, used to compare methods
-
-| Method | Top 1 | Top 5 | MRR |
-|---|---|---|---|
-| BM25 word search | 0.405 | 0.676 | 0.501 |
-| UniXcoder (not fine-tuned) | 0.189 | 0.351 | 0.269 |
-| BM25 + UniXcoder | 0.243 | 0.405 | 0.351 |
-| LightGBM ranker | 0.432 | 0.649 | 0.530 |
-
-## Limitations
-
-- Scores were measured before a parser fix (decorators are now read, and `django/test`
-  style packages are no longer skipped), so current results may differ slightly.
-
-- Test scores are far lower than validation: the small validation set was optimistic.
-- The ranker was trained on only 98 bugs.
-- 26 of 300 test bugs had no function-level answer and were not scored.
-- A bug counts as found if any one changed function is ranked high enough.
-- Python only. It suggests where to look and does not fix bugs.
+The trained reranker did not beat BM25, so the app uses word search and tracebacks.
+These figures measure the original benchmark pipeline, not the app's current
+filtering or the other features, which have not been evaluated for accuracy.
 
 ## Run
 
-    python3.12 -m venv .venv
-    source .venv/bin/activate
+Needs Python 3.12 and Node.js.
+
+    python3.12 -m venv .venv && source .venv/bin/activate
     pip install -e ".[dev]"
-    pytest
-    streamlit run ui/app.py
+    (cd frontend && npm install && npm run build)
+    uvicorn buglocaliser.web.server:app
 
-To rebuild the data or rerun experiments: `pip install -e ".[experiments]"`
+Open http://127.0.0.1:8000. Run the tests with `pytest`.
+For the assistant, install Ollama and run `ollama pull qwen2.5-coder:3b`.
 
-The dashboard needs the labelled data, built with `scripts/build_records.py`
-and then `scripts/label_all.py`. On macOS, LightGBM also needs `brew install libomp`.
+## Limitations
 
-With Docker: `docker compose up --build`
+- Results are suggestions; static analysis misses things and raises false alarms.
+- Call links and endpoints are detected from common patterns, in Python only.
+- No user accounts: run it on your own machine, not as a public server.
+- The Docker files belong to an earlier version of the app.

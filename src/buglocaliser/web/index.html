@@ -1,84 +1,34 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bug Localiser</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<title>Bug Localiser: your software, understood</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
-:root{--bg:#f4f2ec;--panel:#fbfaf6;--ink:#1c1b18;--dim:#67635a;--rule:#d9d5c9;--trace:#b5400f;--mark:#f7e3cf;--str:#2f6b3a;--kw:#7a3b00}
-[data-theme=dark]{--bg:#141412;--panel:#1b1b18;--ink:#e9e6dc;--dim:#9c988c;--rule:#32312b;--trace:#ff8a4c;--mark:#3b2415;--str:#9ccf8f;--kw:#ffc27a}
-*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:13px/1.5 'IBM Plex Sans',sans-serif}
-header{display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--rule)}header b{margin-right:auto;font-size:14px}
-button,input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--rule);border-radius:3px;padding:5px 9px}
-button{cursor:pointer;transition:background .12s}button:hover{background:var(--mark)}:focus-visible{outline:2px solid var(--trace)}
-.go{background:var(--trace);color:var(--bg);font-weight:600}.go:hover{background:var(--trace);filter:brightness(1.1)}
-main{flex:1;min-height:0;display:grid;grid-template-columns:240px 1fr 340px}
-aside,section{overflow:auto;min-width:0}aside{background:var(--panel);border-right:1px solid var(--rule)}aside:last-child{border-left:1px solid var(--rule);border-right:0}
-h2{margin:0;padding:10px 12px 6px;font-size:12px;color:var(--dim);font-weight:600}
-.pad{padding:8px 12px;display:flex;flex-direction:column;gap:8px}textarea{width:100%;height:120px;font-family:'JetBrains Mono';font-size:12px;resize:vertical}
-.row{display:block;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;background:none}
-.row.on{border-left-color:var(--trace);background:var(--mark)}.hot::after{content:" ●";color:var(--trace)}
-.mono{font-family:'JetBrains Mono';font-size:12px;overflow-wrap:anywhere}small{display:block;color:var(--dim)}
-.bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--rule);padding:7px 12px;display:flex;justify-content:space-between;gap:8px}
-.line{display:flex;font:12px/1.7 'JetBrains Mono';white-space:pre}.line i{width:52px;flex:none;text-align:right;padding-right:14px;color:var(--dim);font-style:normal;user-select:none}
-.line.in{background:color-mix(in srgb,var(--mark) 45%,transparent)}.line.hit{background:var(--mark);box-shadow:inset 3px 0 var(--trace)}
-.s{color:var(--str)}.k{color:var(--kw);font-weight:600}.c{color:var(--dim)}
-svg text{font:11px 'JetBrains Mono';fill:var(--ink)}svg rect{fill:var(--bg);stroke:var(--rule)}svg g{cursor:pointer}svg path{stroke:var(--dim);fill:none}
-@media(max-width:980px){body{height:auto}main{grid-template-columns:1fr}aside,section{max-height:70vh;border:0;border-bottom:1px solid var(--rule)}}
-</style></head><body>
-<header><b>Bug Localiser</b><span id="status" role="status">No project loaded</span><button id="theme">Light / dark</button></header>
-<main>
-<aside><div class="pad"><label>Project ZIP<input type="file" id="zip" accept=".zip" style="width:100%"></label>
-<label>Error or description<textarea id="report" placeholder="Paste a traceback, or describe the bug"></textarea></label>
-<button class="go" id="go">Investigate</button></div>
-<h2>Files</h2><div class="pad"><input id="find" placeholder="Filter files" aria-label="Filter files"></div><div id="tree"></div></aside>
-<section id="code" aria-label="Code"><div class="pad">Upload a ZIP and paste an error. The code is read, never run.</div></section>
-<aside><h2>Connections</h2><div id="graph" class="pad">Choose a suspect.</div><h2>Suspects (↑ ↓ to move)</h2><div id="suspects"></div></aside>
-</main>
-<script>
-const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let data=null,sel=null;
-const paint=l=>l.split(/(#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:def|class|return|if|elif|else|for|while|try|except|raise|import|from|with|as|in|not|and|or|None|True|False|async|await|lambda|yield)\b)/).map((p,i)=>i%2?`<span class="${p[0]=='#'?'c':/^["']/.test(p)?'s':'k'}">${esc(p)}</span>`:esc(p)).join('');
-function open_(path,fn){
-  const src=data.files[path].split(/\r\n|\r|\n/);
-  $('code').innerHTML=`<div class="bar"><span class="mono">${esc(path)}</span><button id="copy">Copy file</button></div>`+src.map((l,i)=>{const n=i+1;return `<div class="line ${fn&&n>=fn.start&&n<=fn.end?'in':''} ${fn&&n==(fn.line||fn.start)?'hit':''}"><i>${n}</i><span>${paint(l)||' '}</span></div>`}).join('');
-  $('copy').onclick=()=>navigator.clipboard.writeText(data.files[path]).then(()=>$('status').textContent='Copied');
-  const t=$('code').querySelector('.hit');$('code').scrollTop=t?t.offsetTop-$('code').offsetTop-120:0;tree(path);
-}
-function tree(on){
-  const hot=new Set(data.suspects.map(s=>s.path)),q=$('find').value.toLowerCase();
-  $('tree').innerHTML=Object.keys(data.files).sort().filter(p=>p.toLowerCase().includes(q)).map(p=>`<button class="row mono ${p==on?'on':''} ${hot.has(p)?'hot':''}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
-}
-function choose(s){
-  sel=s;open_(s.path,s);
-  [...$('suspects').children].forEach((b,i)=>b.classList.toggle('on',data.suspects[i]===s));
-  graph(s);
-}
-function graph(s){
-  const near=(key,other)=>data.links.filter(l=>l[key]==s.id).slice(0,6).map(l=>({...l,id:l[other]}));
-  const up=near('to','from'),down=near('from','to'),h=Math.max(up.length,down.length,1)*34+10;
-  const box=(id,x,y,strong,label)=>`<g data-f="${esc(id||'')}" tabindex="0"><rect x="${x}" y="${y}" width="96" height="26" rx="3" ${strong?'style="stroke:var(--trace);stroke-width:2"':''}/><text x="${x+6}" y="${y+17}">${esc(label.slice(0,13))}</text><title>${esc(id||label)}</title></g>`;
-  const col=(list,x,into)=>list.map((l,i)=>{const y=i*34+5,a=into?`M96 ${y+13} L110 ${h/2}`:`M206 ${h/2} L220 ${y+13}`;return `<path d="${a}" ${l.sure?'':'stroke-dasharray="4"'}/>`+box(l.id,x,y,false,data.functions[l.id].name)}).join('');
-  $('graph').innerHTML=`<svg viewBox="0 0 316 ${h}" width="100%">${col(up,0,true)}${col(down,220,false)}${box(s.id,110,h/2-13,true,s.name)}</svg><small>Callers on the left, calls on the right. Dashed lines are guesses from names.</small>`;
-}
-$('tree').onclick=e=>{const b=e.target.closest('[data-p]');if(b)open_(b.dataset.p)};
-$('find').oninput=()=>data&&tree();
-$('graph').onclick=e=>{const g=e.target.closest('[data-f]'),f=g&&data.functions[g.dataset.f];if(!f)return;const known=data.suspects.find(s=>s.id==g.dataset.f);choose(known||{...f,id:g.dataset.f,end:f.start})};
-$('suspects').onclick=e=>{const b=e.target.closest('[data-i]');if(b)choose(data.suspects[b.dataset.i])};
-document.onkeydown=e=>{if(!data||/INPUT|TEXTAREA/.test(e.target.tagName)||!/Arrow(Up|Down)/.test(e.key))return;e.preventDefault();const n=data.suspects.indexOf(sel)+(e.key=='ArrowDown'?1:-1);if(data.suspects[n])choose(data.suspects[n])};
-$('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme=='dark'?'':'dark'};
-if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark';
-$('go').onclick=async()=>{
-  const file=$('zip').files[0],report=$('report').value.trim();
-  if(!file||report.length<10)return $('status').textContent='Add a ZIP and at least a sentence about the bug';
-  if(file.size>20e6)return $('status').textContent='ZIP is over 20 MB';
-  $('go').disabled=true;$('status').textContent='Reading the code…';
-  try{
-    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(file)});
-    const res=await fetch('/api/investigate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({zip_base64:b64,report})}),body=await res.json();
-    if(!res.ok)throw Error(typeof body.detail=='string'?body.detail:'Request was not accepted');
-    data=body;
-    $('suspects').innerHTML=data.suspects.map((s,i)=>`<button class="row" data-i="${i}"><span class="mono">${i+1}. ${esc(s.name)}()</span><small>${esc(s.path)}:${s.start}</small>${s.reasons.map(r=>`<small>${esc(r)}</small>`).join('')}</button>`).join('')||'<div class="pad">Nothing matched. Add the full error text.</div>';
-    $('status').textContent=`${Object.keys(data.files).length} files read · ${data.traced} traceback lines matched`+(data.skipped.length?` · ${data.skipped.length} unreadable`:'');
-    tree();if(data.suspects[0])choose(data.suspects[0]);
-  }catch(err){$('status').textContent=err.message}
-  $('go').disabled=false;
-};
-</script></body></html>
+:root{--g:#0e1422;--s:#151d30;--l:#2a3554;--t:#eef1f8;--m:#9aa6c3;--r:#ff5d52}
+body{margin:0;background:var(--g);color:var(--t);font:17px/1.6 Overpass,sans-serif}
+main{max-width:1040px;margin:auto;padding:0 24px 80px}
+nav{display:flex;justify-content:space-between;padding:20px 0;font-weight:800}
+a{color:var(--t)}.go{display:inline-block;background:var(--r);color:var(--g);font-weight:800;padding:12px 24px;border-radius:4px;text-decoration:none}
+h1{font-size:clamp(40px,7vw,76px);line-height:1.02;margin:72px 0 20px}h2{margin:80px 0 8px;font-size:30px}
+p{max-width:62ch;color:var(--m)}img{width:100%;border:1px solid var(--l);border-radius:4px;margin-top:16px}
+.route{list-style:none;padding:0;margin:32px 0;border-left:6px solid var(--r)}.route li{position:relative;padding:10px 0 10px 28px}
+.route li::before{content:"";position:absolute;left:-14px;top:17px;width:12px;height:12px;background:var(--g);border:5px solid var(--r);border-radius:50%}
+.route span{display:block;color:var(--m)}
+</style></head><body><main>
+<nav><span>Bug Localiser</span><a href="/app/">Open the app</a></nav>
+<h1>Your software,<br>understood.</h1>
+<p>Give it a Python project. It maps the code, points out possible problems and helps you trace a bug to the functions worth checking first. It runs on your computer and reads your code without running it.</p>
+<a class="go" href="/app/">Analyse a project</a>
+<img src="/shots/overview.png" alt="Project overview with languages, endpoints and a suggested next step">
+<h2>One route through a project</h2>
+<ol class="route">
+<li><b>Add it</b><span>A ZIP, or a public GitHub link.</span></li>
+<li><b>See what it contains</b><span>Languages, endpoints, dependencies and how files call each other.</span></li>
+<li><b>Review findings</b><span>Possible secrets, risky code, slow patterns and fragile functions.</span></li>
+<li><b>Trace a bug</b><span>Paste a traceback or a description and get suspects with reasons.</span></li>
+<li><b>Compare versions</b><span>Upload a fix and see what is no longer flagged.</span></li>
+</ol>
+<h2>Every finding opens at the line</h2><img src="/shots/code.png" alt="Code editor with a highlighted line">
+<h2>See what depends on what</h2><img src="/shots/architecture.png" alt="Map of files and the calls between them">
+<h2>What it can’t do</h2>
+<p>It suggests; it does not prove. Checks can raise false alarms and miss problems. In testing on 274 real bugs, word search placed a fixed function in the first five about one time in three.</p>
+<p><a href="https://github.com/DhwaniJolapra/bug-localiser">Source code and results on GitHub</a></p>
+</main></body></html>

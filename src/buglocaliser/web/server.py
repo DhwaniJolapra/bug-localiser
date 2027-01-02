@@ -117,6 +117,9 @@ def run(case: Case):
 
 
 app.include_router(store.router)
+SHOTS = Path(__file__).parents[3] / "docs" / "img"
+if SHOTS.is_dir():
+    app.mount("/shots", StaticFiles(directory=SHOTS))
 FRONTEND = Path(__file__).parents[3] / "frontend" / "out"
 if FRONTEND.is_dir():
     app.mount("/app", StaticFiles(directory=FRONTEND, html=True))

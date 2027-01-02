@@ -146,7 +146,7 @@ export default function Home() {
               <h2 className="mb-2 font-extrabold">Files that keep appearing</h2>
               {data.hotspots.map((h) => <p key={h.project + h.path} className="border-b border-line py-2"><span className="break-all font-mono text-xs">{h.path}</span><br /><span className="text-muted">top 3 suspect in {h.count} investigations · {h.project}</span></p>)}
               {!data.hotspots.length && <p className="text-muted">Shown once a file is suspected in two investigations.</p>}
-              <a className="mt-6 block underline" href="/">Open the code viewer</a>
+              <a className="mt-6 block underline" href="/">About Bug Localiser</a>
             </aside>
           </div>
         )}
