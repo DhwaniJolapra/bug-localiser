@@ -13,6 +13,7 @@ from buglocaliser.analysis.modules import project_map, readme
 from buglocaliser.analysis.dna import project_dna, read_text_files, suggestions
 from buglocaliser.analysis.assistant import ask
 from buglocaliser.live import download, parse_repo
+from buglocaliser.analysis.compare import compare
 from buglocaliser.analysis.codemap import build_map, read_zip
 
 DB = Path("data/app.db")
@@ -159,6 +160,34 @@ def ask_project(project_id: int, body: Question):
     facts = {k: dna_result[k] for k in ("languages", "frameworks", "dependencies", "endpoints", "tables")}
     facts["findings"] = [f"{f['kind']} {f['path']}:{f['line']}" for f in found[:20]]
     return ask(read_zip(rows[0]["zip"]), facts, body.question, [t.model_dump() for t in body.history])
+
+
+@router.post("/projects/{project_id}/version")
+async def new_version(project_id: int, request: Request):
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > 20_000_000:
+            raise HTTPException(413, "ZIP is over 20 MB")
+    try:
+        codemap = build_map(read_zip(bytes(data)))
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+    old = analysis(project_id, "findings:2", all_findings)  # also checks the project exists
+    query("UPDATE project SET zip=?, files=?, functions=?, links=? WHERE id=?", bytes(data), codemap["files"],
+          len(codemap["functions"]), len(codemap["edges"]), project_id)
+    query("DELETE FROM analysis WHERE project_id=? AND kind NOT LIKE 'mark:%'", project_id)
+    query("INSERT INTO analysis VALUES(?,?,?)", project_id, "previous", json.dumps(old))
+    return {"ok": True}
+
+
+@router.get("/projects/{project_id}/compare")
+def compare_versions(project_id: int):
+    saved = query("SELECT result FROM analysis WHERE project_id=? AND kind='previous'", project_id)
+    if not saved:
+        return {"compared": False, "fixed": [], "new": [], "remaining": []}
+    current = analysis(project_id, "findings:2", all_findings)
+    return {"compared": True, **compare(json.loads(saved[0]["result"]), current)}
 
 
 class Mark(BaseModel):
