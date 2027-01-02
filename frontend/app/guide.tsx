@@ -10,6 +10,7 @@ const ABOUT: Record<string, string> = {
   Impact: "Choose a function before you change it, to see what else could be affected.",
   Changes: "Upload a newer ZIP to see which problems are no longer found.",
   Docs: "A README draft. Fill in the TODO lines, then download it.",
+  Report: "A checklist and summary you can download and share.",
   Investigate: "Paste an error or describe a bug to get functions to check first.",
   Assistant: "Ask about this project. Check the linked code, because answers can be wrong.",
 };
@@ -20,7 +21,8 @@ const NEXT: Record<string, [string, string]> = {
   Architecture: ["Pick a function and check its impact", "Impact"],
   Impact: ["Made your change? Compare the new version", "Changes"],
   Changes: ["Update your README", "Docs"],
-  Docs: ["Ask a question about the project", "Assistant"],
+  Docs: ["Get a report to share", "Report"],
+  Report: ["Fix something, then compare versions", "Changes"],
   Investigate: ["Read the suspect code", "Code"],
   Assistant: ["Chasing a specific bug? Investigate it", "Investigate"],
 };
