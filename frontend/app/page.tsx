@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Architecture from "./architecture";
 import Assistant from "./assistant";
 import Changes from "./changes";
+import Board from "./board";
+import Settings from "./settings";
 import Docs from "./docs";
 import Report from "./report";
 import Findings from "./findings";
@@ -15,7 +17,7 @@ import { api, Investigation, Summary } from "../lib/api";
 
 const when = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const title = (i: Investigation) => i.report.trim().split("\n").pop()!.slice(0, 90);
-const TABS = ["Overview", "Findings", "Code", "Architecture", "Impact", "Changes", "Docs", "Report", "Investigate", "Assistant"];
+const TABS = ["Overview", "Findings", "Code", "Architecture", "Impact", "Changes", "Docs", "Report", "Board", "Investigate", "Assistant"];
 const btn = "flex items-center gap-2 rounded border border-line px-3 py-2 hover:bg-line";
 
 export default function Home() {
@@ -25,6 +27,8 @@ export default function Home() {
   const [tour, setTour] = useState(false);
   useEffect(() => { if (!localStorage.getItem("toured")) setTour(true); }, []);
   const endTour = () => { localStorage.setItem("toured", "1"); setTour(false); };
+  const [settings, setSettings] = useState(false);
+  useEffect(() => { document.documentElement.dataset.theme = localStorage.getItem("theme") ?? ""; }, []);
   const [message, setMessage] = useState("");
   const [project, setProject] = useState<number>();
   const [open, setOpen] = useState<number>();
@@ -65,7 +69,7 @@ export default function Home() {
     const made = await api<{ id: number }>(`/projects/${current.id}/investigations`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ report }) });
     setOpen(made.id); setReport("");
   }, "Investigation saved");
-  const theme = () => { const d = document.documentElement.dataset; d.theme = d.theme === "light" ? "" : "light"; };
+  const theme = () => { const d = document.documentElement.dataset; d.theme = d.theme === "light" ? "" : "light"; localStorage.setItem("theme", d.theme); };
   const show = (id: number) => { setTab("Investigate"); setOpen(id); setPalette(false); setTimeout(() => document.getElementById(`i${id}`)?.scrollIntoView({ behavior: "smooth" }), 50); };
 
   return (
@@ -92,6 +96,7 @@ export default function Home() {
           <span role="status" className="text-muted">{message}</span>
           <button className={btn} aria-label="Recent activity" aria-expanded={notes} onClick={() => setNotes(!notes)}><Bell size={16} /></button>
           <button className={btn} onClick={() => setTour(true)}>How it works</button>
+          <button className={btn} onClick={() => setSettings(true)}>Settings</button>
           <button className={btn} aria-label="Switch theme" onClick={theme}><SunMoon size={16} /></button>
           {notes && (
             <ul className="absolute right-4 top-14 z-10 w-80 rounded border border-line bg-surface p-3">
@@ -125,6 +130,7 @@ export default function Home() {
               {tab === "Assistant" && <Assistant key={`a${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
               {tab === "Changes" && <Changes key={`v${current.id}`} id={current.id} onUpdated={load} />}
               {tab === "Report" && <Report key={`r${current.id}`} id={current.id} name={current.name} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
+              {tab === "Board" && <Board key={`t${current.id}`} id={current.id} />}
               {tab === "Docs" && <Docs key={`d${current.id}`} id={current.id} />}
               {tab === "Investigate" && <>
               <textarea aria-label="Error or description" value={report} onChange={(e) => setReport(e.target.value)} placeholder="Paste a traceback, or describe what went wrong" className="mt-4 h-28 w-full rounded border border-line bg-surface p-3 font-mono text-xs" />
@@ -160,6 +166,7 @@ export default function Home() {
         )}
       </main>
       <Tour show={tour} onClose={endTour} />
+      <Settings show={settings} onClose={() => setSettings(false)} onTheme={theme} />
       <Command.Dialog open={palette} onOpenChange={setPalette} label="Command palette">
         <Command.Input placeholder="Search projects, investigations, actions" className="w-full border-b border-line bg-transparent p-4 outline-none" />
         <Command.List className="max-h-80 overflow-auto">
@@ -168,6 +175,7 @@ export default function Home() {
           {TABS.map((name) => <Command.Item key={name} onSelect={() => { setTab(name); setPalette(false); }}>Go to {name}</Command.Item>)}
           <Command.Item onSelect={() => { setPalette(false); importRepo(); }}>Import from GitHub</Command.Item>
           <Command.Item onSelect={() => { setPalette(false); setTour(true); }}>Show the welcome tour</Command.Item>
+          <Command.Item onSelect={() => { setPalette(false); setSettings(true); }}>Settings</Command.Item>
           <Command.Item onSelect={() => { theme(); setPalette(false); }}>Switch light or dark theme</Command.Item>
           {data?.projects.map((p) => <Command.Item key={p.id} value={`project ${p.name} ${p.id}`} onSelect={() => { setProject(p.id); setPalette(false); }}>Project: {p.name}</Command.Item>)}
           {data?.investigations.map((i) => <Command.Item key={i.id} value={`${title(i)} ${i.project} ${i.id}`} onSelect={() => show(i.id)}>{title(i)}</Command.Item>)}

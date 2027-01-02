@@ -46,3 +46,19 @@ def test_imports_from_github(tmp_path, monkeypatch):
     assert client.post("/api/v1/projects/github", json={"url": "https://github.com/me/shop"}).status_code == 200
     assert client.get("/api/v1/summary").json()["projects"][0]["name"] == "shop"
     assert client.post("/api/v1/projects/github", json={"url": "https://evil.com/a/b"}).status_code == 400
+
+
+def test_task_moves_across_the_board(tmp_path, monkeypatch):
+    monkeypatch.setattr(store, "DB", tmp_path / "t.db")
+    client = TestClient(server.app)
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("a.py", "x = 1\n")
+    pid = client.post("/api/v1/projects?name=p", content=data.getvalue()).json()["id"]
+    tid = client.post(f"/api/v1/projects/{pid}/tasks", json={"title": "Fix login"}).json()["id"]
+
+    client.post(f"/api/v1/projects/{pid}/tasks", json={"title": "Fix login"})
+    client.patch(f"/api/v1/tasks/{tid}", json={"status": "fixed"})
+
+    assert [t["status"] for t in client.get(f"/api/v1/projects/{pid}/tasks").json()] == ["fixed"]
+    assert client.patch(f"/api/v1/tasks/{tid}", json={"status": "lost"}).status_code == 422

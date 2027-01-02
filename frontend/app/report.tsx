@@ -54,7 +54,8 @@ export default function Report({ id, name, onOpen }: { id: number; name: string;
             <p className="mt-1"><b>Why:</b> {f.why}</p>
             <p><b>How:</b> {f.how}</p>
             <button className="mr-4 font-semibold underline" onClick={() => onOpen(f.path, f.line)}>Open in code</button>
-            <button className="underline" onClick={() => fixed(f.key)}>Mark fixed</button>
+            <button className="mr-4 underline" onClick={() => fixed(f.key)}>Mark fixed</button>
+            <button className="underline" onClick={(e) => { const b = e.currentTarget; api(`/projects/${id}/tasks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: f.kind, location: `${f.path}:${f.line}` }) }).then(() => { b.textContent = "On the board"; }).catch((x) => setError(x.message)); }}>Add to board</button>
           </li>
         ))}
       </ol>

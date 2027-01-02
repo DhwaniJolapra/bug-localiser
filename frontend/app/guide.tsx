@@ -11,6 +11,7 @@ const ABOUT: Record<string, string> = {
   Changes: "Upload a newer ZIP to see which problems are no longer found.",
   Docs: "A README draft. Fill in the TODO lines, then download it.",
   Report: "Where this project stands, what to fix first and whether it is improving.",
+  Board: "Track problems from new to fixed. Add them from Report, or type your own.",
   Investigate: "Paste an error or describe a bug to get functions to check first.",
   Assistant: "Ask about this project. Check the linked code, because answers can be wrong.",
 };
@@ -23,6 +24,7 @@ const NEXT: Record<string, [string, string]> = {
   Changes: ["Update your README", "Docs"],
   Docs: ["Get a report to share", "Report"],
   Report: ["Fix something, then compare versions", "Changes"],
+  Board: ["Fixed something? Compare the new version", "Changes"],
   Investigate: ["Read the suspect code", "Code"],
   Assistant: ["Chasing a specific bug? Investigate it", "Investigate"],
 };

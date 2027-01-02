@@ -34,6 +34,8 @@ def query(sql: str, *args) -> list[dict]:
                    " created TEXT DEFAULT CURRENT_TIMESTAMP)")
         db.execute("CREATE TABLE IF NOT EXISTS analysis(project_id INT REFERENCES project ON DELETE CASCADE,"
                    " kind TEXT, result TEXT, PRIMARY KEY(project_id, kind))")
+        db.execute("CREATE TABLE IF NOT EXISTS task(id INTEGER PRIMARY KEY, project_id INT"
+                   " REFERENCES project ON DELETE CASCADE, title TEXT, location TEXT, status TEXT DEFAULT 'new')")
         cursor = db.execute(sql, args)
         if sql.startswith("INSERT"):
             return [{"id": cursor.lastrowid}]
@@ -210,6 +212,41 @@ def project_report(project_id: int):
     return {"verdict": outcome, "plan": plan, "checklist": checks, "skipped": skipped,
             "changes": {"compared": changes["compared"], **{k: len(changes[k]) for k in ("fixed", "new", "remaining")}},
             "report": report(rows[0]["name"], outcome, plan, checks, skipped), "api": api_reference(files)}
+
+
+class Task(BaseModel):
+    title: str = Field(min_length=3, max_length=200)
+    location: str = Field(default="", max_length=300)
+
+
+class Move(BaseModel):
+    status: str = Field(pattern="^(new|working|fixed)$")
+
+
+@router.get("/projects/{project_id}/tasks")
+def tasks(project_id: int):
+    return query("SELECT id,title,location,status FROM task WHERE project_id=? ORDER BY id", project_id)
+
+
+@router.post("/projects/{project_id}/tasks")
+def add_task(project_id: int, body: Task):
+    if not query("SELECT 1 FROM project WHERE id=?", project_id):
+        raise HTTPException(404, "Project not found")
+    same = query("SELECT id FROM task WHERE project_id=? AND title=? AND location=?", project_id, body.title, body.location)
+    return same[0] if same else query("INSERT INTO task(project_id,title,location) VALUES(?,?,?)",
+                                      project_id, body.title, body.location)[0]
+
+
+@router.patch("/tasks/{task_id}")
+def move_task(task_id: int, body: Move):
+    query("UPDATE task SET status=? WHERE id=?", body.status, task_id)
+    return {"ok": True}
+
+
+@router.delete("/tasks/{task_id}")
+def delete_task(task_id: int):
+    query("DELETE FROM task WHERE id=?", task_id)
+    return {"ok": True}
 
 
 class Mark(BaseModel):

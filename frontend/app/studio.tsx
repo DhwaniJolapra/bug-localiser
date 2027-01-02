@@ -68,7 +68,7 @@ export default function Studio({ id, target }: { id: number; target?: { path: st
         <div className="min-w-0 flex-1">
           {path ? (
             <Editor path={path} value={files[path]} language={LANG[path.split(".").pop() ?? ""] ?? "plaintext"} theme={dark ? "vs-dark" : "light"}
-              options={{ readOnly: true, minimap: { enabled: false }, fontSize: 13, automaticLayout: true, scrollBeyondLastLine: false }}
+              options={{ readOnly: true, minimap: { enabled: false }, fontSize: Number(localStorage.getItem("fontSize") ?? 13), wordWrap: localStorage.getItem("wrap") === "on" ? "on" : "off", automaticLayout: true, scrollBeyondLastLine: false }}
               onMount={(e) => { editor.current = e; marks.current = []; highlight(); }} />
           ) : <p className="p-4 text-muted">Choose a file.</p>}
         </div>
