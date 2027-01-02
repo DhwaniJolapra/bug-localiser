@@ -3,28 +3,20 @@ import { useEffect, useRef, useState } from "react";
 import { api, Finding } from "../lib/api";
 
 const ABOUT: Record<string, string> = {
+  "Action centre": "Everything to fix, in order. Track each item, check a new version and export the results.",
   Overview: "What your project is made of. Open a list to see the details.",
-  Findings: "Possible problems. Open one to read it, then mark it fixed or ignored.",
   Code: "Read your files. Pick one on the left; press ⌘F to search inside it.",
   Architecture: "Which files call which. Click a circle to trace its connections.",
   Impact: "Choose a function before you change it, to see what else could be affected.",
-  Changes: "Upload a newer ZIP to see which problems are no longer found.",
-  Docs: "A README draft. Fill in the TODO lines, then download it.",
-  Report: "Where this project stands, what to fix first and whether it is improving.",
-  Board: "Track problems from new to fixed. Add them from Report, or type your own.",
   Investigate: "Paste an error or describe a bug to get functions to check first.",
   Assistant: "Ask about this project. Check the linked code, because answers can be wrong.",
 };
 const NEXT: Record<string, [string, string]> = {
+  "Action centre": ["See how the files connect", "Architecture"],
   Overview: ["See how the files connect", "Architecture"],
-  Findings: ["See how the files connect", "Architecture"],
   Code: ["Check what a change here could affect", "Impact"],
   Architecture: ["Pick a function and check its impact", "Impact"],
-  Impact: ["Made your change? Compare the new version", "Changes"],
-  Changes: ["Update your README", "Docs"],
-  Docs: ["Get a report to share", "Report"],
-  Report: ["Fix something, then compare versions", "Changes"],
-  Board: ["Fixed something? Compare the new version", "Changes"],
+  Impact: ["Made your change? Check the new version", "Action centre"],
   Investigate: ["Read the suspect code", "Code"],
   Assistant: ["Chasing a specific bug? Investigate it", "Investigate"],
 };
@@ -32,12 +24,12 @@ const NEXT: Record<string, [string, string]> = {
 export default function Guide({ id, tab, onTab, onOpen }: { id: number; tab: string; onTab: (t: string) => void; onOpen: (path: string, line: number) => void }) {
   const [open, setOpen] = useState<Finding[]>([]);
   useEffect(() => {
-    api<{ findings: Finding[] }>(`/projects/${id}/findings`).then((r) => setOpen(r.findings.filter((f) => f.status === "open"))).catch(() => setOpen([]));
+    api<{ findings: Finding[] }>(`/projects/${id}/findings`).then((r) => setOpen(r.findings.filter((f) => f.status === "open" || f.status === "working"))).catch(() => setOpen([]));
   }, [id, tab]);
   let [text, target] = NEXT[tab];
   let act = () => onTab(target);
-  if (tab === "Overview" && open.length) { text = `Review ${open.length} possible problems`; act = () => onTab("Findings"); }
-  if (tab === "Findings" && open.length) { text = "Open the first one in the code"; act = () => onOpen(open[0].path, open[0].line); }
+  if (tab === "Overview" && open.length) { text = `Review ${open.length} possible problems`; act = () => onTab("Action centre"); }
+  if (tab === "Action centre" && open.length) { text = "Open the first one in the code"; act = () => onOpen(open[0].path, open[0].line); }
 
   return (
     <div className="no-print mb-4 flex flex-wrap items-center gap-3 text-muted">
@@ -53,8 +45,8 @@ export default function Guide({ id, tab, onTab, onOpen }: { id: number; tab: str
 const STEPS = [
   ["Add a project", "Upload a ZIP or import a public GitHub link from the left side. Your code is read, never run."],
   ["Look around", "Overview shows what it contains. Architecture shows how the files connect."],
-  ["Find problems", "Findings lists possible issues. Each one opens at its line. Investigate traces a bug you describe."],
-  ["Fix and compare", "Change your code, upload it under Changes, and see what is no longer found. ⌘K jumps anywhere."],
+  ["Find problems", "Action centre lists what to fix, in order. Under Code, you can also trace a bug you describe."],
+  ["Fix and compare", "Change your code, upload it in Action centre, and see what is no longer found. ⌘K jumps anywhere."],
 ];
 
 export function Tour({ show, onClose }: { show: boolean; onClose: () => void }) {

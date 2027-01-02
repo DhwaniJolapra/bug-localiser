@@ -4,12 +4,8 @@ import { Bell, FolderPlus, GitBranch, PanelLeft, Search, SunMoon, Trash2 } from 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Architecture from "./architecture";
 import Assistant from "./assistant";
-import Changes from "./changes";
-import Board from "./board";
 import Settings from "./settings";
-import Docs from "./docs";
-import Report from "./report";
-import Findings from "./findings";
+import Actions from "./actions";
 import Guide, { Tour } from "./guide";
 import Studio from "./studio";
 import Overview from "./overview";
@@ -17,7 +13,9 @@ import { api, Investigation, Summary } from "../lib/api";
 
 const when = (s: string) => new Date(s.replace(" ", "T") + "Z").toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const title = (i: Investigation) => i.report.trim().split("\n").pop()!.slice(0, 90);
-const TABS = ["Overview", "Findings", "Code", "Architecture", "Impact", "Changes", "Docs", "Report", "Board", "Investigate", "Assistant"];
+const GROUPS: Record<string, string[]> = { Project: ["Overview", "Architecture"], "Action centre": ["Action centre"], Code: ["Code", "Investigate", "Impact"], Assistant: ["Assistant"] };
+const LABEL: Record<string, string> = { Code: "Editor", Investigate: "Find a bug", Impact: "Change impact" };
+const TABS = Object.values(GROUPS).flat();
 const btn = "flex items-center gap-2 rounded border border-line px-3 py-2 hover:bg-line";
 
 export default function Home() {
@@ -117,21 +115,22 @@ export default function Home() {
             <div>
               <h1 className="text-2xl font-extrabold">{current.name}</h1>
               <p className="font-mono text-xs text-muted">{current.files} files · {current.functions} functions · {current.links} call links</p>
-              <div role="tablist" className="my-5 flex flex-wrap gap-1 border-b border-line">
-                {TABS.map((name) => (
-                  <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)} className={`border-b-2 px-3 py-2 font-semibold ${tab === name ? "border-route" : "border-transparent text-muted hover:bg-line"}`}>{name}</button>
+              <div role="tablist" className="my-5 flex gap-1 border-b border-line">
+                {Object.entries(GROUPS).map(([group, views]) => (
+                  <button key={group} role="tab" aria-selected={views.includes(tab)} onClick={() => setTab(views[0])} className={`border-b-4 px-4 py-2 text-base font-extrabold ${views.includes(tab) ? "border-route" : "border-transparent text-muted hover:bg-line"}`}>{group}</button>
                 ))}
               </div>
+              {Object.values(GROUPS).filter((views) => views.length > 1 && views.includes(tab)).map((views) => (
+                <div key={views[0]} className="mb-4 flex gap-2">
+                  {views.map((view) => <button key={view} aria-pressed={tab === view} onClick={() => setTab(view)} className={`rounded border px-3 py-1 ${tab === view ? "border-route" : "border-line text-muted"}`}>{LABEL[view] ?? view}</button>)}
+                </div>
+              ))}
               <Guide id={current.id} tab={tab} onTab={setTab} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />
-              {tab === "Overview" && <Overview key={current.id} id={current.id} onFindings={() => setTab("Findings")} />}
-              {tab === "Findings" && <Findings key={`f${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
+              {tab === "Action centre" && <Actions key={`x${current.id}`} id={current.id} name={current.name} onUpdated={load} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
+              {tab === "Overview" && <Overview key={current.id} id={current.id} onFindings={() => setTab("Action centre")} />}
               {(tab === "Architecture" || tab === "Impact") && <Architecture key={`${tab}${current.id}`} id={current.id} impact={tab === "Impact"} />}
               {tab === "Code" && <Studio key={`c${current.id}`} id={current.id} target={target} />}
               {tab === "Assistant" && <Assistant key={`a${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
-              {tab === "Changes" && <Changes key={`v${current.id}`} id={current.id} onUpdated={load} />}
-              {tab === "Report" && <Report key={`r${current.id}`} id={current.id} name={current.name} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
-              {tab === "Board" && <Board key={`t${current.id}`} id={current.id} />}
-              {tab === "Docs" && <Docs key={`d${current.id}`} id={current.id} />}
               {tab === "Investigate" && <>
               <textarea aria-label="Error or description" value={report} onChange={(e) => setReport(e.target.value)} placeholder="Paste a traceback, or describe what went wrong" className="mt-4 h-28 w-full rounded border border-line bg-surface p-3 font-mono text-xs" />
               <button disabled={busy || report.trim().length < 10} onClick={investigate} className="rounded bg-route px-4 py-2 font-extrabold text-ground disabled:opacity-40">Investigate</button>

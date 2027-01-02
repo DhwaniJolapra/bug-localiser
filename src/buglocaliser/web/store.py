@@ -200,16 +200,18 @@ def project_report(project_id: int):
     if not rows:
         raise HTTPException(404, "Project not found")
     dna_result = analysis(project_id, "dna:1", project_dna)
-    open_items = [f for f in findings(project_id)["findings"] if f["status"] == "open"]
+    everything = findings(project_id)["findings"]
+    open_items = [f for f in everything if f["status"] in ("open", "working")]
     files = read_zip(rows[0]["zip"])
     plan = prioritise(open_items, files)
     outcome, checks = verdict(plan), checklist(dna_result, open_items)
     looked_up = query("SELECT 1 FROM analysis WHERE project_id=? AND kind='libraries'", project_id)
     skipped = ["Tests were not run.", "Speed and memory were not measured.", "Only Python code was analysed for problems."]
     if not looked_up:
-        skipped.append("Libraries were not checked for advisories. Use the button in Findings.")
+        skipped.append("Libraries were not checked for advisories. Use the button above.")
     changes = compare_versions(project_id)
-    return {"verdict": outcome, "plan": plan, "checklist": checks, "skipped": skipped,
+    closed = prioritise([f for f in everything if f["status"] in ("fixed", "ignored")], files)
+    return {"verdict": outcome, "plan": plan, "closed": closed, "checklist": checks, "skipped": skipped,
             "changes": {"compared": changes["compared"], **{k: len(changes[k]) for k in ("fixed", "new", "remaining")}},
             "report": report(rows[0]["name"], outcome, plan, checks, skipped), "api": api_reference(files)}
 
@@ -250,7 +252,7 @@ def delete_task(task_id: int):
 
 
 class Mark(BaseModel):
-    status: str = Field(pattern="^(open|fixed|ignored)$")
+    status: str = Field(pattern="^(open|working|fixed|ignored)$")
 
 
 @router.put("/projects/{project_id}/findings/{key}")
