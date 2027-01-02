@@ -124,7 +124,7 @@ export default function Home() {
               {tab === "Code" && <Studio key={`c${current.id}`} id={current.id} target={target} />}
               {tab === "Assistant" && <Assistant key={`a${current.id}`} id={current.id} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
               {tab === "Changes" && <Changes key={`v${current.id}`} id={current.id} onUpdated={load} />}
-              {tab === "Report" && <Report key={`r${current.id}`} id={current.id} />}
+              {tab === "Report" && <Report key={`r${current.id}`} id={current.id} name={current.name} onOpen={(path, line) => { setTarget({ path, line }); setTab("Code"); }} />}
               {tab === "Docs" && <Docs key={`d${current.id}`} id={current.id} />}
               {tab === "Investigate" && <>
               <textarea aria-label="Error or description" value={report} onChange={(e) => setReport(e.target.value)} placeholder="Paste a traceback, or describe what went wrong" className="mt-4 h-28 w-full rounded border border-line bg-surface p-3 font-mono text-xs" />

@@ -10,7 +10,7 @@ const ABOUT: Record<string, string> = {
   Impact: "Choose a function before you change it, to see what else could be affected.",
   Changes: "Upload a newer ZIP to see which problems are no longer found.",
   Docs: "A README draft. Fill in the TODO lines, then download it.",
-  Report: "A checklist and summary you can download and share.",
+  Report: "Where this project stands, what to fix first and whether it is improving.",
   Investigate: "Paste an error or describe a bug to get functions to check first.",
   Assistant: "Ask about this project. Check the linked code, because answers can be wrong.",
 };
@@ -38,7 +38,7 @@ export default function Guide({ id, tab, onTab, onOpen }: { id: number; tab: str
   if (tab === "Findings" && open.length) { text = "Open the first one in the code"; act = () => onOpen(open[0].path, open[0].line); }
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3 text-muted">
+    <div className="no-print mb-4 flex flex-wrap items-center gap-3 text-muted">
       <p className="flex-1">{ABOUT[tab]}</p>
       <button onClick={act} className="border-l-4 border-route bg-surface px-3 py-2 text-left font-semibold hover:bg-line">
         <span className="block text-xs font-normal text-muted">What next?</span>
