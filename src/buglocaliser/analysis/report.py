@@ -22,13 +22,12 @@ def checklist(dna: dict, findings: list[dict]) -> list[dict]:
     ]
 
 
-def report(name: str, dna: dict, findings: list[dict]) -> str:
+def report(name: str, outcome: dict, plan: list[dict], checks: list[dict], skipped: list[str]) -> str:
     """Code snippets are left out, so the report never carries secrets."""
-    lines = [f"# {name}: project report", "", "## Release checklist"]
-    lines += [f"- [{'x' if c['ok'] else ' '}] {c['name']} ({c['detail']})" for c in checklist(dna, findings)]
-    lines += ["", f"## Open findings ({len(findings)})"]
-    lines += [f"- **{f['category']}**: {f['kind']} at `{f['path']}:{f['line']}`" for f in findings] or ["None found."]
-    lines += ["", "Found by reading the code. Results may include false alarms and miss problems."]
+    lines = [f"# {name}: project report", "", f"**{outcome['title']}.** {outcome['detail']}", "", "## Fix in this order"]
+    lines += [f"{n}. {f['kind']} at `{f['path']}:{f['line']}`. {f['how']}" for n, f in enumerate(plan, 1)] or ["Nothing flagged."]
+    lines += ["", "## Checklist", *[f"- [{'x' if c['ok'] else ' '}] {c['name']} ({c['detail']})" for c in checks]]
+    lines += ["", "## Not checked", *[f"- {s}" for s in skipped]]
     return "\n".join(lines) + "\n"
 
 

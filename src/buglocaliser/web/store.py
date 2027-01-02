@@ -15,6 +15,7 @@ from buglocaliser.analysis.assistant import ask
 from buglocaliser.live import download, parse_repo
 from buglocaliser.analysis.compare import compare
 from buglocaliser.analysis.report import api_reference, checklist, report
+from buglocaliser.analysis.plan import prioritise, verdict
 from buglocaliser.analysis.codemap import build_map, read_zip
 
 DB = Path("data/app.db")
@@ -193,14 +194,22 @@ def compare_versions(project_id: int):
 
 @router.get("/projects/{project_id}/report")
 def project_report(project_id: int):
+    rows = query("SELECT name, zip FROM project WHERE id=?", project_id)
+    if not rows:
+        raise HTTPException(404, "Project not found")
     dna_result = analysis(project_id, "dna:1", project_dna)
-    row = query("SELECT name, zip FROM project WHERE id=?", project_id)[0]
     open_items = [f for f in findings(project_id)["findings"] if f["status"] == "open"]
-    return {"checklist": checklist(dna_result, open_items),
-            "categories": dict(Counter(f["category"] for f in open_items)),
-            "files": Counter(f["path"] for f in open_items).most_common(6),
-            "report": report(row["name"], dna_result, open_items),
-            "api": api_reference(read_zip(row["zip"]))}
+    files = read_zip(rows[0]["zip"])
+    plan = prioritise(open_items, files)
+    outcome, checks = verdict(plan), checklist(dna_result, open_items)
+    looked_up = query("SELECT 1 FROM analysis WHERE project_id=? AND kind='libraries'", project_id)
+    skipped = ["Tests were not run.", "Speed and memory were not measured.", "Only Python code was analysed for problems."]
+    if not looked_up:
+        skipped.append("Libraries were not checked for advisories. Use the button in Findings.")
+    changes = compare_versions(project_id)
+    return {"verdict": outcome, "plan": plan, "checklist": checks, "skipped": skipped,
+            "changes": {"compared": changes["compared"], **{k: len(changes[k]) for k in ("fixed", "new", "remaining")}},
+            "report": report(rows[0]["name"], outcome, plan, checks, skipped), "api": api_reference(files)}
 
 
 class Mark(BaseModel):
